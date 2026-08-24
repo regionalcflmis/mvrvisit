@@ -1,0 +1,38 @@
+name: Deploy to Google Apps Script
+
+# Har baar jab "main" branch par code push hota hai, ye workflow
+# automatically clasp ke through Google Apps Script project me
+# code push kar dega. Manual copy-paste/upload ki zaroorat nahi.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}   # "Run workflow" button se manually bhi chala sakte ho
+
+jobs:
+  push-to-apps-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install clasp
+        run: npm install -g @google/clasp
+
+      - name: Restore clasp credentials
+        # CLASPRC_JSON secret me aapke local ~/.clasprc.json file ka
+        # poora content paste hota hai (login se milta hai). Isse
+        # GitHub Actions bina browser login ke Apps Script me push kar pata hai.
+        run: echo "${{ secrets.CLASPRC_JSON }}" > ~/.clasprc.json
+
+      - name: Push code to Apps Script
+        run: npx clasp push --force
+
+      - name: Verify (optional)
+        run: npx clasp status
